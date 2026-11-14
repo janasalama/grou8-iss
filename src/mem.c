@@ -40,3 +40,33 @@ uint16_t fetch16(uint32_t addr)
 }
 
 
+
+// Read 1, 2 or 4 bytes from memory.
+uint32_t data_read(uint32_t addr, int size)
+{
+    // A word must sit on a multiple of 4 and a halfword on a multiple of 2.
+    // We check this first, before we even look at whether the address exists.
+    if (addr & (uint32_t)(size - 1)) fault(F_UNALIGNED, cur_pc);
+    uint8_t *p = mem_ptr(addr);
+    if (!p) fault(F_BUS, cur_pc);
+    step_cycles++;   // every data access costs one cycle
+    uint32_t v = 0;
+    // Little-endian: the lowest address holds the lowest byte, so we build the value from the top byte down.
+    for (int i = size - 1; i >= 0; i--) v = (v << 8) | p[i];
+    return v;
+}
+
+// Write 1, 2 or 4 bytes to memory.
+void data_write(uint32_t addr, uint32_t v, int size)
+{
+    if (addr & (uint32_t)(size - 1)) fault(F_UNALIGNED, cur_pc);
+    if (!mem_is_ram(addr)) fault(F_BUS, cur_pc);   // unmapped addresses and ROM both fault
+    step_cycles++;
+    // Store the lowest byte first (little-endian).
+    for (int i = 0; i < size; i++) ram[addr - RAM_BASE + i] = (uint8_t)(v >> (8 * i));
+    if (nwrites < MAX_WRITES) {   // write it down for the trace
+        uint32_t mask = size == 4 ? 0xFFFFFFFFu : (1u << (8 * size)) - 1;
+        writes[nwrites++] = (MemWrite){ addr, v & mask, size };
+    }
+}
+
