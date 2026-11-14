@@ -205,3 +205,35 @@ static void execute(const Insn *in, uint32_t *next)
     default:       exec_mem(in, next); break;
     }
 }
+
+//step
+
+void step(void)
+{
+    uint32_t pc = r[15];
+    cur_pc = pc;
+    nwrites = 0;
+    step_cycles = 1;                         //every instruction costs one cycle
+    branch_taken = 0;
+
+    uint16_t hw1 = fetch16(pc);              //plus data accesses and branch penalties added below
+    uint16_t hw2 = 0;
+    if (is_wide(hw1)) hw2 = fetch16(pc + 2); //a failed fetch reports the attempted address
+
+    Insn in;
+    decode_hw(hw1, hw2, &in);
+    if (in.op == OP_UNDEFINED) fault(F_UNDEFINED, pc);
+
+    if (trace_file) trace_begin();           //remember the registers before the instruction
+
+    uint32_t next = pc + in.size;
+    execute(&in, &next);
+
+    if (branch_taken) step_cycles += cpu_m0plus ? 1 : 2;       //taken-branch penalty
+
+    r[15] = next;                            //retire the instruction
+    instret++;
+    cycles += (uint64_t)step_cycles;
+
+    if (trace_file && trace_enabled) trace_emit(&in, pc);
+}
