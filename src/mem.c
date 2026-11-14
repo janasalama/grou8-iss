@@ -70,3 +70,73 @@ void data_write(uint32_t addr, uint32_t v, int size)
     }
 }
 
+//loader 
+// Turn one hex character into its value (0 to 15), or -1 if it is not a hex digit.
+static int hexval(int c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+// Loads a program from a `readelf -x` dump file.
+// A section starts with a line like
+//      Hex dump of section '.text':
+// and each data line looks like
+//      0x00000100 094811df 0a2000f0 03f812df 002000df .H... ....... ..
+// That is an address, then up to four groups of bytes written as hex pairs with
+// no spaces between them, then a column of ASCII characters that we ignore.
+// The 35 characters after the address are the hex groups. We never read past
+// them, because the ASCII column could accidentally look like hex.
+int load_dump(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) { perror(path); return 1; }
+    char line[1024];
+    int in_text = 0;   // are we inside the .text section right now?
+    while (fgets(line, sizeof line, f)) {
+        char *s = line;
+        while (*s == ' ' || *s == '\t') s++;   // skip leading spaces
+
+        // A new section starts here: remember whether it is .text.
+        if (strncmp(s, "Hex dump of section", 19) == 0) {
+            char *q = strchr(s, '\'');
+            in_text = (q && strncmp(q, "'.text'", 7) == 0);
+            continue;
+        }
+        if (strncmp(s, "0x", 2) != 0) continue;   // blank lines, notes and so on
+
+        char *end;
+        uint32_t addr = (uint32_t)strtoul(s, &end, 16);   // the address at the start of the line
+        s = end;
+        if (*s == ' ') s++;
+        char field[40];   // copy just the 35-character hex part
+        size_t n = 0;
+        while (n < 35 && s[n] && s[n] != '\n' && s[n] != '\r') { field[n] = s[n]; n++; }
+        field[n] = 0;
+
+        // Go through the groups of hex pairs one at a time.
+        for (char *tok = strtok(field, " "); tok; tok = strtok(NULL, " ")) {
+            size_t len = strlen(tok);
+            if (len == 0 || len > 8 || (len & 1)) break;   // not a valid group
+            int ok = 1;
+            for (size_t i = 0; i < len; i++) if (hexval(tok[i]) < 0) ok = 0;
+            if (!ok) break;   // this is the ASCII column, so we are done with the line
+            for (size_t i = 0; i < len; i += 2) {
+                uint8_t *p = mem_ptr(addr);
+                if (!p) { fprintf(stderr, "load error: byte at 0x%08x is outside ROM and RAM\n", addr); fclose(f); return 1; }
+                *p = (uint8_t)(hexval(tok[i]) * 16 + hexval(tok[i + 1]));   // two hex digits make one byte
+                if (in_text) {   // keep track of where .text begins and ends
+                    if (!have_text || addr < text_lo) text_lo = addr;
+                    if (!have_text || addr + 1 > text_hi) text_hi = addr + 1;
+                    have_text = 1;
+                }
+                addr++;
+            }
+        }
+    }
+    fclose(f);
+    return 0;
+}
+
