@@ -125,3 +125,51 @@ void format_insn(const Insn *in, uint32_t pc, char *buf, size_t n)
         else               snprintf(buf, n, ".short 0x%04x", in->hw1);
     }
 }
+
+// the listing
+
+/* Literal pools sit inside .text. If we decoded their bytes as instructions we could
+ * swallow a following real instruction (a 32-bit "BL-looking" word). So first we find
+ * every word that an LDR-literal reads and print those as .word. */
+int run_disasm(void)
+{
+    if (!have_text) { fprintf(stderr, "no .text section in the dump\n"); return 253; }
+    static uint8_t is_data[ROM_SIZE / 2 + 1];      // one flag per halfword of ROM
+
+    for (uint32_t a = text_lo; a + 1 < text_hi; ) {          // pass 1: find literal targets
+        uint16_t hw = fetch16(a), hw2 = (a + 3 < text_hi) ? fetch16(a + 2) : 0;
+        Insn in;
+        decode_hw(hw, hw2, &in);
+        if (in.op == OP_LDR_LIT) {
+            uint32_t t = ((a + 4) & ~3u) + (uint32_t)in.imm;
+            if (t + 3 < ROM_SIZE) { is_data[t / 2] = is_data[t / 2 + 1] = 1; }
+        }
+        a += (in.size == 4 && in.op == OP_BL) ? 4 : 2;
+    }
+
+    for (uint32_t a = text_lo; a < text_hi; ) {              // pass 2: print 
+        if (a + 1 >= text_hi) {                              // a stray odd byte
+            printf("%08x: %02x               .byte 0x%02x\n", a, *mem_ptr(a), *mem_ptr(a));
+            break;
+        }
+        if (is_data[a / 2] && a % 4 == 0 && a + 3 < text_hi) {
+            uint32_t w = fetch16(a) | ((uint32_t)fetch16(a + 2) << 16);
+            printf("%08x: %08x         .word 0x%08x\n", a, w, w);
+            a += 4;
+            continue;
+        }
+        uint16_t hw = fetch16(a), hw2 = (a + 3 < text_hi) ? fetch16(a + 2) : 0;
+        Insn in;
+        decode_hw(hw, hw2, &in);
+        char text[128];
+        format_insn(&in, a, text, sizeof text);
+        if (in.size == 4 && in.op == OP_BL) {
+            printf("%08x: %04x%04x     %s\n", a, hw, hw2, text);
+            a += 4;
+        } else {
+            printf("%08x: %04x         %s\n", a, hw, text);
+            a += 2;
+        }
+    }
+    return 0;
+}
