@@ -1,3 +1,16 @@
+/* exec.c - one instruction at a time: ALU, shifts, flags, branches.
+step() is the heart of the simulator:
+    fetch -> decode -> (fault if undefined) -> execute -> retire -> trace
+Conventions used:
+    - r[15] holds the address of the instruction being executed. Instructions that read "pc" must see that address + 4 (read_reg does this), and branches compute their target from it.
+     - `next` is where the pc goes after this instruction; it starts as the next sequential address and a branch overwrites it.
+ Flag rules:
+     - ADDS SUBS ADCS SBCS RSBS CMP CMN  set N Z C V
+    - ANDS ORRS EORS BICS MVNS TST MOVS  set N Z (C and V unchanged)
+     - shifts (LSLS LSRS ASRS RORS)       set N Z C (V unchanged)
+     - MULS                               sets N Z
+     - everything else (high-register MOV/ADD, add/sub sp, ADR, extends, REV, loads, stores, branches, SVC) leaves the flags alone
+ */
 #include "iss.h"
 
 uint32_t r[16];
