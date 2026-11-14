@@ -108,3 +108,4 @@ void do_svc(uint32_t n)
     }
 }
 
+int trace_enabled = 1;   // 1 = write trace lines (always on in CP1 and CP2)
