@@ -1,3 +1,4 @@
 iss
 *.o
 *.elf
+.DS_Store
