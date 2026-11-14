@@ -1,0 +1,110 @@
+#include "iss.h"
+
+int exit_requested;   // set to 1 when the program calls EXIT
+int exit_status;      // the status the program asked for
+
+//  input
+// We keep everything we have read from stdin in a buffer. That lets GETINT look
+// ahead at the next characters and still leave them unread if there is no number.
+static unsigned char *inbuf;
+static size_t         inlen, incap, inpos;
+
+// Look at the input byte that is k places after the current position, without
+// using it up. Returns -1 when the input has ended.
+static int in_peek(size_t k)
+{
+    while (inpos + k >= inlen) {   // we have not read that far yet, so read one more byte
+        int c = fgetc(stdin);
+        if (c == EOF) return -1;
+        if (inlen == incap) {   // the buffer is full, so make it bigger
+            incap = incap ? incap * 2 : 4096;
+            inbuf = realloc(inbuf, incap);
+            if (!inbuf) { perror("realloc"); exit(253); }
+        }
+        inbuf[inlen++] = (unsigned char)c;
+    }
+    return inbuf[inpos + k];
+}
+
+// Take one byte of input and move on. Returns -1 at the end of the input.
+static int in_get(void)
+{
+    int c = in_peek(0);
+    if (c >= 0) inpos++;
+    return c;
+}
+
+// Is this character white space (space, tab, newline and so on)?
+static int is_space(int c) { return c == ' ' || (c >= 9 && c <= 13); }
+
+// GETINT: skip the white space, take an optional + or - sign and then the digits.
+// Returns the number. If there are no digits, returns 0 and leaves the rest of
+// the input (including a sign) unread.
+static uint32_t get_int(void)
+{
+    while (is_space(in_peek(0))) inpos++;   // skip leading white space
+    size_t k = 0;
+    int neg = 0;
+    int c = in_peek(0);
+    if (c == '+' || c == '-') { neg = (c == '-'); k = 1; }
+    if (in_peek(k) < '0' || in_peek(k) > '9') return 0;   // no digits, so use up nothing more
+    uint64_t val = 0;
+    while (in_peek(k) >= '0' && in_peek(k) <= '9') {   // build the number one digit at a time
+        val = val * 10 + (uint64_t)(in_peek(k) - '0');
+        k++;
+    }
+    inpos += k;   // now use up the characters we read
+    if (neg) val = (uint64_t)0 - val;
+    return (uint32_t)val;   // the low 32 bits are the answer
+}
+
+// the services
+
+void do_svc(uint32_t n)
+{
+    switch (n) {
+
+    case 0x00:   // EXIT: tell the main loop to stop, and remember the status
+        exit_requested = 1;
+        exit_status = (int)(r[0] & 0xFF);
+        break;
+
+    case 0x10:   // PUTCHAR: only the low byte of r0 is printed
+        fputc((int)(r[0] & 0xFF), stdout);
+        break;
+
+    case 0x11: {   // PUTS: print bytes from address r0 until a 0 byte (no newline is added)
+        uint32_t a = r[0];
+        for (;;) {
+            uint8_t *p = mem_ptr(a);
+            if (!p) fault(F_BUS, cur_pc);   // the text ran into memory that does not exist
+            if (*p == 0) break;
+            fputc(*p, stdout);
+            a++;
+        }
+        break;
+    }
+
+    case 0x12:   // PUTINT: signed decimal, so 0xFFFFFFFB prints as -5
+        fprintf(stdout, "%d", (int32_t)r[0]);
+        break;
+
+    case 0x13:   // PUTHEX: 0x and exactly 8 uppercase hex digits
+        fprintf(stdout, "0x%08X", r[0]);
+        break;
+
+    case 0x14: {   // GETCHAR: the next input byte, or -1 if there is none
+        int c = in_get();
+        r[0] = (uint32_t)(c < 0 ? -1 : c);
+        break;
+    }
+
+    case 0x15:   // GETINT: a decimal number from the input
+        r[0] = get_int();
+        break;
+
+    default:   // a service number that does not exist
+        fault(F_UNDEFINED, cur_pc);
+    }
+}
+
