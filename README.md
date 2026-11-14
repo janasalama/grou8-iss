@@ -1,36 +1,80 @@
-# Cortex-M0 instruction set simulator (CSCE 2303)
+# Cortex-M0 Simulator (CSCE 2303, Group 8)
 
-A Thumb (ARMv6-M, 43 instructions) simulator in C. One command line, one trace format, one disassembler.
+This is our instruction set simulator for the ARM Cortex-M0 (Thumb instructions), written in C.
+It reads a small program, runs it one instruction at a time, and can also print a disassembly listing.
+We are submitting checkpoints 1 and 2 (tags `cp1` and `cp2`).
 
-    make                     # builds ./iss  (gcc, no libraries beyond libc)
-    ./iss [--disasm] [--trace FILE] [--max-instr N] [--seed N] [--cpu m0|m0plus] [--ext-rev16-revsh] PROGRAM
+## How to build and run
 
-PROGRAM is a `readelf -x` section dump (or a raw `.bin` loaded at address 0).
-Exit status: 0..252 program EXIT, 253 load error, 254 instruction limit, 255 fault.
+You only need `gcc` and `make`.
 
-## What is implemented
-* Loader, memory map (ROM 1 MB at 0, RAM 256 KB at 0x20000000), reset from the vector table (lr resets to 0xFFFFFFFF).
-* Every one of the 43 instructions, flags N Z C V, all branches, BL/BX/BLX, LDM/STM/PUSH/POP.
-* All faults (UNDEFINED, UNALIGNED, BUS, INVSTATE) with the required priority and message.
-* All SVC services 0x00-0x43 (console, READ/WRITE, counters, RAND, dumps, TRACE_ON/OFF).
-* Instruction trace; `--disasm` listing in objdump style; cycle model (`--cpu m0|m0plus`).
-* Bonus-ready: `--ext-rev16-revsh` enables REV16 and REVSH (off by default, because the course says they fault).
+    make
+    ./iss program.dump
 
-## Layout
-    src/iss.h      shared declarations          src/exec.c     step(), ALU, shifts, flags, branches
-    src/decode.c   one decoder for run+disasm   src/execmem.c  loads, stores, LDM/STM, PUSH/POP
-    src/disasm.c   objdump-style text, listing  src/mem.c      memory map, faults, dump loader
-    src/svc.c      SVC services                 src/trace.c    trace lines
-    src/main.c     options, reset, run loop
-    thumb/         the three CP1 Thumb programs (ports of RARS HW3 1.s, 2.s, 4a.s) + build.sh + link.ld
-    tests/         18 corner-case tests (mk.py builds, runs and checks them; expected values worked out by hand)
-    WALKTHROUGH.md read this before the interview
+The program file is a `readelf -x` dump of the sections of a compiled Thumb program.
+
+Options:
+
+    ./iss --disasm program.dump          # print the disassembly listing and stop
+    ./iss --trace trace.txt program.dump # also write one line per executed instruction
+    ./iss --max-instr 1000 program.dump  # stop after 1000 instructions (safety for endless loops)
+
+When the program ends, the simulator exits with:
+
+* 0 to 252: the number the program passed to the EXIT service
+* 253: the program file could not be loaded (or bad options)
+* 254: the instruction limit was reached
+* 255: a fault happened (the message says which one and where)
+
+## What it does
+
+* **Loading and memory.** ROM is 1 MB at address 0 and RAM is 256 KB at 0x20000000. Anything outside that is a bus fault.
+* **Reset.** Like the real chip: the first word of the vector table is the starting stack pointer and the second is the first instruction address.
+* **Decoding and disassembly.** One decoder is shared by the simulator and the `--disasm` listing, so they always agree.
+* **Execution.** The Thumb instructions, with the N, Z, C and V flags, branches, BL/BX/BLX, loads and stores, and PUSH/POP.
+* **Faults.** Undefined instruction, unaligned access, bus error and invalid state. An unaligned access is reported before a bus error.
+* **SVC services** (the way a program talks to the outside world): EXIT, PUTCHAR, PUTS, PUTINT, PUTHEX, GETCHAR and GETINT.
+* **Trace.** Each line shows the address, the instruction, the registers that changed, any memory writes, the flags, and the disassembly.
+
+## Where things are
+
+    src/iss.h       shared declarations
+    src/decode.c    decodes one instruction
+    src/disasm.c    the disassembly text and the --disasm listing
+    src/exec.c      runs one instruction: arithmetic, shifts, flags, branches
+    src/execmem.c   loads, stores, LDM/STM, PUSH/POP
+    src/mem.c       memory map, faults, dump loader
+    src/svc.c       the SVC services
+    src/trace.c     the trace lines
+    src/main.c      command line, reset and the main loop
+    thumb/          the three CP1 programs (range, characters, Fibonacci) with their dumps
+    tests/          our 18 tests, one folder each
+
+Each test folder has `prog.s` (the program), `prog.dump` (what the simulator loads), `expected.out`, `expected.exit`, and `expected.fault` for the fault tests.
 
 ## Testing
-    python3 public-tests/run_tests.py --iss ./iss all     # the course's public tests: 45/45 pass
-    python3 tests/mk.py                                   # our own tests: 18/18 pass
-Also run once under `-fsanitize=address,undefined` with no reports.
 
-## Sources and influences
-Written from the handout and the ARMv6-M manual (DDI 0419). We did not use rp2040js, Unicorn, QEMU or thumbulator.
-AI assistance: TODO(team) state exactly how you used AI tools (the handout allows it for learning; you must be able to explain every line).
+The course tests:
+
+    python3 public-tests/run_tests.py --iss ./iss cp1
+    python3 public-tests/run_tests.py --iss ./iss cp2
+
+Our own tests, one by one:
+
+    ./iss tests/t13_fault_unaligned_ldr/prog.dump
+
+and compare the output and the exit code with that folder's `expected.out` and `expected.exit`.
+
+## Who did what
+
+See `CONTRIBUTIONS.md`.
+
+## Sources and AI assistance
+
+We wrote this from the course handout and the ARMv6-M Architecture Reference Manual.
+
+
+We used an AI assistant (Claude) as a learning aid. It helped us understand instructions we weren't familiar with and identify bugs.
+
+Then each of us wrote our own part of the source files, one commit at a time.
+
