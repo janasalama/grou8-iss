@@ -102,6 +102,28 @@ void do_svc(uint32_t n)
     case 0x15:   // GETINT: a decimal number from the input
         r[0] = get_int();
         break;
+    case 0x22: {   // READ: grab bytes from the input and drop them into memory
+        uint32_t fd = r[0], buf = r[1], count = r[2];   // r0 = which input, r1 = where to put it, r2 = how many
+        if (fd != 0) { r[0] = (uint32_t)-9; break; }   // only input number 0 exists, anything else gets -9
+        uint32_t got = 0;
+        while (got < count && in_peek(got) >= 0) got++;   // count how many bytes are really waiting for us
+        for (uint32_t i = 0; i < got; i++)   // where we write has to be RAM, otherwise it's a bus fault
+            if (!mem_is_ram(buf + i)) fault(F_BUS, cur_pc);
+        for (uint32_t i = 0; i < got; i++) ram[buf + i - RAM_BASE] = (uint8_t)in_get();   // now actually copy them
+        r[0] = got;   // tell the program how many we got (0 means the input is finished)
+        break;
+    }
+
+    case 0x23: {   // WRITE: print bytes from memory on the screen
+        uint32_t fd = r[0], buf = r[1], count = r[2];   // r0 = where to print, r1 = what to print, r2 = how many
+        if (fd != 1 && fd != 2) { r[0] = (uint32_t)-9; break; }   // only 1 (normal) and 2 (errors) exist, else -9
+        for (uint32_t i = 0; i < count; i++)   // check every byte first, so we never print half and then crash
+            if (!mem_mapped(buf + i)) fault(F_BUS, cur_pc);
+        FILE *out = (fd == 1) ? stdout : stderr;   // pick the right place to print
+        for (uint32_t i = 0; i < count; i++) fputc(*mem_ptr(buf + i), out);
+        r[0] = count;   // everything was printed
+        break;
+    }
 
     default:   // a service number that does not exist
         fault(F_UNDEFINED, cur_pc);
