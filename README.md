@@ -2,7 +2,7 @@
 
 This is our instruction set simulator for the ARM Cortex-M0 (Thumb instructions), written in C.
 It reads a small program, runs it one instruction at a time, and can also print a disassembly listing.
-We are submitting checkpoints 1 and 2 (tags `cp1` and `cp2`).
+We are submitting checkpoints 1, 2 and 3 (tags `cp1`, `cp2` and `cp3`).
 
 ## How to build and run
 
@@ -33,7 +33,7 @@ When the program ends, the simulator exits with:
 * **Decoding and disassembly.** One decoder is shared by the simulator and the `--disasm` listing, so they always agree.
 * **Execution.** The Thumb instructions, with the N, Z, C and V flags, branches, BL/BX/BLX, loads and stores, and PUSH/POP.
 * **Faults.** Undefined instruction, unaligned access, bus error and invalid state. An unaligned access is reported before a bus error.
-* **SVC services** (the way a program talks to the outside world): EXIT, PUTCHAR, PUTS, PUTINT, PUTHEX, GETCHAR and GETINT.
+* **SVC services** (the way a program talks to the outside world): EXIT, PUTCHAR, PUTS, PUTINT, PUTHEX, GETCHAR and GETINT, plus READ and WRITE (copy bytes from stdin into memory, and from memory to the screen), INSTRET (how many instructions have run) and DUMP_REGS (print all registers and the flags to stderr).
 * **Trace.** Each line shows the address, the instruction, the registers that changed, any memory writes, the flags, and the disassembly.
 
 ## Where things are
@@ -48,7 +48,7 @@ When the program ends, the simulator exits with:
     src/trace.c     the trace lines
     src/main.c      command line, reset and the main loop
     thumb/          the three CP1 programs (range, characters, Fibonacci) with their dumps
-    tests/          our 18 tests, one folder each
+    tests/          our 25 tests, one folder each, and run_own.sh which runs them all
 
 Each test folder has `prog.s` (the program), `prog.dump` (what the simulator loads), `expected.out`, `expected.exit`, and `expected.fault` for the fault tests.
 
@@ -58,6 +58,11 @@ The course tests:
 
     python3 public-tests/run_tests.py --iss ./iss cp1
     python3 public-tests/run_tests.py --iss ./iss cp2
+    python3 public-tests/run_tests.py --iss ./iss cp3
+
+All of our own tests at once:
+
+    make test
 
 Our own tests, one by one:
 
