@@ -9,3 +9,8 @@ clean:
 	rm -f iss
 
 .PHONY: clean
+
+test: iss
+	sh tests/run_own.sh
+
+.PHONY: test
