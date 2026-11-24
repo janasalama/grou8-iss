@@ -93,6 +93,19 @@ void do_svc(uint32_t n)
         fprintf(stdout, "0x%08X", r[0]);
         break;
 
+    case 0x30: {   // INSTRET: how many instructions have run so far, including this one
+        uint64_t v = instret + 1;
+        r[0] = (uint32_t)v;
+        r[1] = (uint32_t)(v >> 32);
+        break;
+    }
+
+    case 0x40:   // DUMP_REGS: print every register and the flags on stderr
+        for (int i = 0; i <= 12; i++)
+            fprintf(stderr, "r%d=%08x%c", i, r[i], (i % 4 == 3) ? '\n' : ' ');
+        fprintf(stderr, "\nsp=%08x lr=%08x pc=%08x NZCV=%d%d%d%d\n", r[13], r[14], cur_pc, N, Z, C, V);
+        break;
+
     case 0x14: {   // GETCHAR: the next input byte, or -1 if there is none
         int c = in_get();
         r[0] = (uint32_t)(c < 0 ? -1 : c);
