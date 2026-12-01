@@ -138,9 +138,38 @@ void do_svc(uint32_t n)
         break;
     }
 
+    case 0x31: {   // CYCLES: cycles so far, counting this SVC (its own 1 cycle is not added to 'cycles' yet)
+        uint64_t v = cycles + (uint64_t)step_cycles;
+        r[0] = (uint32_t)v;
+        r[1] = (uint32_t)(v >> 32);
+        break;
+    }
+
+    case 0x32:   // RAND: Marsaglia xorshift32, so every simulator gives the same numbers
+        rand_state ^= rand_state << 13;
+        rand_state ^= rand_state >> 17;
+        rand_state ^= rand_state << 5;
+        r[0] = rand_state;
+        break;
+
+    case 0x41: {   // DUMP_MEM(addr = r0, count = r1): rows of 16 bytes on stderr, like "20000000: 01 80 ff"
+        uint32_t addr = r[0], count = r[1];
+        for (uint32_t i = 0; i < count; i++) if (!mem_mapped(addr + i)) fault(F_BUS, cur_pc);   // check everything first
+        for (uint32_t i = 0; i < count; i++) {
+            if (i % 16 == 0) fprintf(stderr, "%s%08x:", i ? "\n" : "", addr + i);   // new row starts with its address
+            fprintf(stderr, " %02x", *mem_ptr(addr + i));
+        }
+        if (count) fputc('\n', stderr);
+        break;
+    }
+
+    case 0x42: trace_enabled = 1; break;   // TRACE_ON: resume writing trace lines
+    case 0x43: trace_enabled = 0; break;   // TRACE_OFF: pause the trace
+
     default:   // a service number that does not exist
         fault(F_UNDEFINED, cur_pc);
     }
 }
 
 int trace_enabled = 1;   // 1 = write trace lines (always on in CP1 and CP2)
+uint32_t rand_state = DEFAULT_SEED;   // state of the RAND service (xorshift32)

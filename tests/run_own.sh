@@ -4,12 +4,14 @@
 #   input.txt         what the program reads from stdin
 #   expected.fault    one line that must appear on stderr (FAULT ...)
 #   expected.stderr   lines that must all appear on stderr (DUMP_REGS)
+#   args.txt          extra command-line options for iss (e.g. --ext-exc)
 # Usage: sh tests/run_own.sh (from the repo folder, after make)
 pass=0; fail=0
 for d in tests/t*/; do
     d=${d%/}; name=${d#tests/}
     inp=/dev/null; [ -f "$d/input.txt" ] && inp="$d/input.txt"
-    ./iss "$d/prog.dump" < "$inp" > /tmp/own_out.txt 2> /tmp/own_err.txt
+    args=""; [ -f "$d/args.txt" ] && args=$(cat "$d/args.txt")   # extra options for iss, e.g. --ext-exc
+    ./iss $args "$d/prog.dump" < "$inp" > /tmp/own_out.txt 2> /tmp/own_err.txt
     code=$?
     ok=1
     cmp -s /tmp/own_out.txt "$d/expected.out" || ok=0

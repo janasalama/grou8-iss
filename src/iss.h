@@ -29,6 +29,13 @@ extern uint64_t instret;          //instructions retired so far
 extern uint64_t cycles;           // cycles so far (course cycle model)
 extern uint32_t cur_pc;           //address of the instruction being executed (used by fault reports) 
 extern int      cpu_m0plus;       // 0 = Cortex-M0 timing, 1 = Cortex-M0+ timing 
+extern int      ext_exc;          //BONUS: --ext-exc turns on SysTick and the exception model
+int      exc_is_systick_reg(uint32_t a);
+uint32_t exc_reg_read(uint32_t a);
+void     exc_reg_write(uint32_t a, uint32_t v);
+void     exc_tick(int cycles);
+void     exc_check_entry(void);
+int      exc_try_return(uint32_t target, uint32_t *next);
 extern int      ext_rev16_revsh;  //0 = REV16/REVSH raise UNDEFINED (the course rule)
 
 

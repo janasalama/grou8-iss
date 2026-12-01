@@ -47,6 +47,7 @@ uint32_t data_read(uint32_t addr, int size)
     // A word must sit on a multiple of 4 and a halfword on a multiple of 2.
     // We check this first, before we even look at whether the address exists.
     if (addr & (uint32_t)(size - 1)) fault(F_UNALIGNED, cur_pc);
+    if (ext_exc && size == 4 && exc_is_systick_reg(addr)) { step_cycles++; return exc_reg_read(addr); }   // BONUS: SysTick registers
     uint8_t *p = mem_ptr(addr);
     if (!p) fault(F_BUS, cur_pc);
     step_cycles++;   // every data access costs one cycle
@@ -60,6 +61,7 @@ uint32_t data_read(uint32_t addr, int size)
 void data_write(uint32_t addr, uint32_t v, int size)
 {
     if (addr & (uint32_t)(size - 1)) fault(F_UNALIGNED, cur_pc);
+    if (ext_exc && size == 4 && exc_is_systick_reg(addr)) { step_cycles++; exc_reg_write(addr, v); return; }   // BONUS: SysTick registers
     if (!mem_is_ram(addr)) fault(F_BUS, cur_pc);   // unmapped addresses and ROM both fault
     step_cycles++;
     // Store the lowest byte first (little-endian).

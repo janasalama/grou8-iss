@@ -166,6 +166,8 @@ void decode_hw(uint16_t hw, uint16_t hw2, Insn *in)
             unsigned k = (hw >> 6) & 3;
             in->rd = lo3; in->rm = mid3;
             if (k == 0) in->op = OP_REV;
+            else if (ext_rev16_revsh && k == 1) in->op = OP_REV16;   // BONUS: only with --ext-rev16-revsh
+            else if (ext_rev16_revsh && k == 3) in->op = OP_REVSH;
         } else if (hw == 0xBF00) {
             in->op = OP_NOP;                                       // NOP; YIELD/WFE/WFI/SEV stay undefined 
         }

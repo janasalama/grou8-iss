@@ -13,7 +13,7 @@ int main(int argc, char **argv)
 {
     int disasm = 0;   // 1 if --disasm was given
     const char *trace_path = NULL, *prog = NULL;
-    uint64_t max_instr = DEFAULT_MAX_INSTR;
+    uint64_t max_instr = DEFAULT_MAX_INSTR, seed = DEFAULT_SEED;   // seed = starting value for RAND
 
     // Go through the arguments one by one.
     for (int i = 1; i < argc; i++) {
@@ -22,15 +22,26 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--trace") && i + 1 < argc) trace_path = argv[++i];   // the next argument is the file name
         else if (!strcmp(a, "--max-instr") && i + 1 < argc) {
             if (parse_u64(argv[++i], &max_instr)) { fprintf(stderr, "bad --max-instr\n"); return 253; }
-        }
+        } else if (!strcmp(a, "--seed") && i + 1 < argc) {   // starting state of the RAND service
+            if (parse_u64(argv[++i], &seed)) { fprintf(stderr, "bad --seed\n"); return 253; }
+        } else if (!strcmp(a, "--cpu") && i + 1 < argc) {   // m0 or m0plus: only the branch timing differs
+            const char *c = argv[++i];
+            if (!strcmp(c, "m0")) cpu_m0plus = 0;
+            else if (!strcmp(c, "m0plus")) cpu_m0plus = 1;
+            else { fprintf(stderr, "--cpu must be m0 or m0plus\n"); return 253; }
+        } else if (!strcmp(a, "--ext-rev16-revsh")) ext_rev16_revsh = 1;   // BONUS: REV16 and REVSH
+        else if (!strcmp(a, "--ext-exc")) ext_exc = 1;                     // BONUS: SysTick + exception model
         else if (a[0] == '-' && a[1] == '-') { fprintf(stderr, "unknown option %s\n", a); return 253; }
         else prog = a;   // anything else is the program file
     }
-    if (!prog) { fprintf(stderr, "usage: iss [--disasm] [--trace FILE] [--max-instr N] PROGRAM\n"); return 253; }
+    if (!prog) { fprintf(stderr, "usage: iss [--disasm] [--trace FILE] [--max-instr N] [--seed N] [--cpu m0|m0plus] PROGRAM\n"); return 253; }
 
     if (load_dump(prog)) return 253;   // 253 means the program could not be loaded
 
     if (disasm) return run_disasm();   // --disasm prints the listing and stops here
+
+    rand_state = (uint32_t)seed;   // RAND starts here
+    if (rand_state == 0) rand_state = DEFAULT_SEED;   // xorshift would stay at 0 forever
 
     // Open the trace file only if --trace was given.
     if (trace_path) {

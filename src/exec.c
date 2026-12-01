@@ -35,6 +35,7 @@ void branch_to(uint32_t target, uint32_t *next) { *next = target & ~1u; branch_t
 //A BX-style branch (BX, BLX, POP {pc}): bit 0 must be 1 (Thumb state), else INVSTATE.
 void write_pc_bx(uint32_t target, uint32_t *next)
 {
+    if (ext_exc && exc_try_return(target, next)) { branch_taken = 1; return; }   //BONUS: EXC_RETURN
     if (!(target & 1)) fault(F_INVSTATE, cur_pc);
     *next = target & ~1u;
     branch_taken = 1;
@@ -223,6 +224,7 @@ static void execute(const Insn *in, uint32_t *next)
 
 void step(void)
 {
+    if (ext_exc) exc_check_entry();           //BONUS: take a pending SysTick exception first
     uint32_t pc = r[15];
     cur_pc = pc;
     nwrites = 0;
@@ -247,6 +249,7 @@ void step(void)
     r[15] = next;                            //retire the instruction
     instret++;
     cycles += (uint64_t)step_cycles;
+    if (ext_exc) exc_tick(step_cycles);      //BONUS: SysTick counts CPU cycles
 
     if (trace_file && trace_enabled) trace_emit(&in, pc);
 }
