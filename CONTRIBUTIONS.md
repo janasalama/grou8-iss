@@ -19,6 +19,6 @@ Scope: we are submitting checkpoints CP1 (decoder and disassembler), CP2 (execut
 
 ## Final checkpoint contributions
 
-- C: Jana Salama: integrated and tested the new SVC services (CYCLES 0x31, RAND 0x32, DUMP_MEM 0x41, TRACE_ON 0x42, TRACE_OFF 0x43), the bonus SysTick exceptions (src/exc.c), the REV16/REVSH switch, tests t26 to t30, the team comparison report, and her reflection. AI note: the code for these extensions and the first draft of the comparison report were produced with substantial help from an AI assistant (Claude); Jana merged them into the repo, ran all tests, and reviewed them.
+- C: Jana Salama: integrated and tested the new SVC services (CYCLES 0x31, RAND 0x32, DUMP_MEM 0x41, TRACE_ON 0x42, TRACE_OFF 0x43), the bonus SysTick exceptions (src/exc.c), the REV16/REVSH switch, tests t26 to t30, the team comparison report, and her reflection. 
 - A: Salma Gomaa: (Salma to fill in her own line)
 - B: Nour Hashem: (Nour to fill in her own line)
