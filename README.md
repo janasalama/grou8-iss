@@ -83,3 +83,61 @@ We used an AI assistant (Claude) as a learning aid. It helped us understand inst
 
 Then each of us wrote our own part of the source files, one commit at a time.
 
+
+## Final checkpoint
+
+### Build and run
+    make                      # builds ./iss
+    ./iss prog.dump           # run a program
+    make test                 # our own tests: 30 passed, 0 failed
+
+Options added for the final: `--cpu m0|m0plus` (branch timing), `--seed N` (RAND seed).
+Bonus switches (off by default): `--ext-exc` (SysTick exceptions), `--ext-rev16-revsh`.
+
+### New SVC services (required)
+| n    | name      | what it does |
+|------|-----------|--------------|
+| 0x31 | CYCLES    | r0/r1 = cycle count (low/high), counting this SVC |
+| 0x32 | RAND      | r0 = next xorshift32 number |
+| 0x41 | DUMP_MEM  | dump r1 bytes from address r0 to stderr, 16 per row |
+| 0x42 | TRACE_ON  | resume trace output |
+| 0x43 | TRACE_OFF | pause trace output |
+
+### Bonuses (marked as bonus)
+- BONUS exceptions: SysTick interrupt in `src/exc.c`, switch `--ext-exc`, test t30_systick_irq (our own conventions).
+- BONUS big program: tests/t29_big_program (351 lines of C).
+- BONUS REV16/REVSH: switch `--ext-rev16-revsh`, test t28_rev16_revsh.
+- Not done: bug hunting, beat the compiler, find our mistakes.
+
+### Report and reflections
+- Comparison study: `report/Comparison_Study_Group8.pdf`
+- Reflections: `reflection_Jana.md`, `reflection_Salma.md`, `reflection_Nour.md`
+
+## Final checkpoint
+
+### Build and run
+    make                      # builds ./iss
+    ./iss prog.dump           # run a program
+    make test                 # our own tests: 30 passed, 0 failed
+
+Options added for the final: `--cpu m0|m0plus` (branch timing), `--seed N` (RAND seed).
+Bonus switches (off by default): `--ext-exc` (SysTick exceptions), `--ext-rev16-revsh`.
+
+### New SVC services (required)
+| n    | name      | what it does |
+|------|-----------|--------------|
+| 0x31 | CYCLES    | r0/r1 = cycle count (low/high), counting this SVC |
+| 0x32 | RAND      | r0 = next xorshift32 number |
+| 0x41 | DUMP_MEM  | dump r1 bytes from address r0 to stderr, 16 per row |
+| 0x42 | TRACE_ON  | resume trace output |
+| 0x43 | TRACE_OFF | pause trace output |
+
+### Bonuses (marked as bonus)
+- BONUS exceptions: SysTick interrupt in `src/exc.c`, switch `--ext-exc`, test t30_systick_irq (our own conventions).
+- BONUS big program: tests/t29_big_program (351 lines of C).
+- BONUS REV16/REVSH: switch `--ext-rev16-revsh`, test t28_rev16_revsh.
+- Not done: bug hunting, beat the compiler, find our mistakes.
+
+### Report and reflections
+- Comparison study: `report/Comparison_Study_Group8.pdf`
+- Reflections: `reflection_Jana.md`, `reflection_Salma.md`, `reflection_Nour.md`
