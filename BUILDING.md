@@ -4,14 +4,20 @@
     ./iss program.dump            # run, program output on stdout
     ./iss --trace t.txt program.dump
     ./iss --disasm program.dump
-
-## Building your own Thumb programs (offline, LLVM)
-    cd thumb && sh build.sh p1_range     # -> p1_range.dump (readelf -x format) and p1_range.objdump
-`link.ld` reproduces the course layout (.vectors at 0, .text at 0x100, RAM at 0x20000000).
-The official dumps come from GNU Arm GCC via Compiler Explorer or tools/build_dump.py; both work with `./iss`.
-Note: llvm-objdump prints hex immediates and `bhs`, GNU objdump prints decimal and `bcs`; our --disasm follows GNU objdump
-because that is what the grader compares with.
+    Options: --max-instr N, --seed N, --cpu m0|m0plus, --ext-rev16-revsh, --ext-exc
 
 ## Tests
-    python3 public-tests/run_tests.py --iss ./iss all
-    python3 tests/mk.py
+    make test                                          # our own tests (tests/t01 ... t35), all must pass
+    python3 public-tests/run_tests.py --iss ./iss all  # the course public tests (45)
+
+Each folder in tests/ has prog.s (source), prog.dump (what the ISS loads), expected.out and expected.exit,
+and optionally input.txt, args.txt, expected.fault, expected.stderr, expected.trace. See tests/run_own.sh.
+
+## Building your own Thumb programs (offline, LLVM)
+    sh report/sources/build.sh prog.s      # -> prog.dump (readelf -x format), using report/sources/m0.ld
+`m0.ld` reproduces the course layout (.vectors at 0, .text at 0x100, RAM at 0x20000000).
+The official dumps come from GNU Arm GCC (Compiler Explorer); both work with `./iss`.
+Note: llvm-objdump prints hex immediates and `bhs`, GNU objdump prints decimal and `bcs`; our --disasm follows GNU objdump.
+
+## Comparison study
+Sources, scripts and the report are in report/ (see report/sources/).
