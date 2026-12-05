@@ -41,7 +41,6 @@ int main(int argc, char **argv)
     if (disasm) return run_disasm();   // --disasm prints the listing and stops here
 
     rand_state = (uint32_t)seed;   // RAND starts here
-    if (rand_state == 0) rand_state = DEFAULT_SEED;   // xorshift would stay at 0 forever
 
     // Open the trace file only if --trace was given.
     if (trace_path) {
