@@ -1,0 +1,7 @@
+Hex dump of section '.vectors':
+0x00000000 00000420 01010000                   ... ....
+
+Hex dump of section '.text':
+0x00000100 0520401c 810000f0 02f80020 00df7047 . @........ ..pG
+
+Hex dump of section '.data':
