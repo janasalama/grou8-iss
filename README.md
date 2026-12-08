@@ -105,9 +105,10 @@ Bonus switches (off by default): `--ext-exc` (SysTick exceptions), `--ext-rev16-
 
 ### Bonuses (marked as bonus)
 - BONUS exceptions: SysTick interrupt in `src/exc.c`, switch `--ext-exc`, test t30_systick_irq (our own conventions).
-- BONUS big program: tests/t29_big_program (420 lines of C).
+- BONUS big program: tests/t29_big_program, 333 lines of our own C (excluding the runtime block, comments and blank lines).
 - BONUS REV16/REVSH: switch `--ext-rev16-revsh`, test t28_rev16_revsh.
-- Not done: bug hunting, beat the compiler, find our mistakes.
+- BONUS beat GCC (Jana Salama): bonus/beat_gcc, hand-written popcount32: 441 vs 711 instructions on 7 inputs, 18 vs 24 bytes. Measurements: bonus/beat_gcc/README.md.
+- Bug hunting is run by the staff on our tests. Not done: find our mistakes.
 
 ### Report and reflections
 - Comparison study: `report/Comparison_Study_Group8.pdf`
