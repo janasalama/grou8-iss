@@ -50,6 +50,7 @@ When the program ends, the simulator exits with:
     src/trace.c     the trace lines
     src/main.c      command line, reset and the main loop
     thumb/          the three CP1 programs (range, characters, Fibonacci) with their dumps
+    bonus/          the three beat-GCC popcount32 versions, each with its measurements and build.sh
     tests/          our 35 tests, one folder each, and run_own.sh which runs them all
     report/         the comparison study (PDF) and report/sources/ with the programs, scripts and results behind it
     BUILDING.md     build and run instructions, including how to build your own Thumb programs
@@ -105,10 +106,12 @@ Bonus switches (off by default): `--ext-exc` (SysTick exceptions), `--ext-rev16-
 
 ### Bonuses (marked as bonus)
 - BONUS exceptions: SysTick interrupt in `src/exc.c`, switch `--ext-exc`, test t30_systick_irq (our own conventions).
-- BONUS big program: tests/t29_big_program, 333 lines of our own C (excluding the runtime block, comments and blank lines).
+- BONUS big program: tests/t29_big_program, over 300 lines of our own C (excluding the runtime block, comments and blank lines), no linked libraries. Runs correctly on our simulator and on refiss.
 - BONUS REV16/REVSH: switch `--ext-rev16-revsh`, test t28_rev16_revsh.
-- BONUS beat GCC (Jana Salama): bonus/beat_gcc, hand-written popcount32: 441 vs 711 instructions on 7 inputs, 18 vs 24 bytes. Measurements: bonus/beat_gcc/README.md.
-- Bug hunting is run by the staff on our tests. Not done: find our mistakes.
+- BONUS beat GCC (individual, one per member): hand-written popcount32, counted on the same 7 inputs from the first instruction through `bx lr`. Each folder has its own README and a `build.sh` that rebuilds and re-measures it.
+  - Jana Salama: bonus/beat_gcc, 441 vs GCC's 711 instructions, 18 vs 24 bytes.
+  - Salma Gomaa: bonus/beat_gcc_salma, 366 vs 711 instructions, 22 vs 24 bytes.
+  - Nour Hashem: bonus/beat_gcc_nour, 311 vs 711 instructions, 16 vs 24 bytes.
 
 ### Report and reflections
 - Comparison study: `report/Comparison_Study_Group8.pdf`

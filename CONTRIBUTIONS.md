@@ -22,3 +22,9 @@ Scope: we are submitting checkpoints CP1 (decoder and disassembler), CP2 (execut
 - C: Jana Salama: integrated and tested the new SVC services (CYCLES 0x31, RAND 0x32, DUMP_MEM 0x41, TRACE_ON 0x42, TRACE_OFF 0x43), the bonus SysTick exceptions (src/exc.c), the REV16/REVSH switch, tests t26 to t30, the team comparison report (PDF), and her reflection (reflection_Jana.md).
 - A: Salma Gomaa: updated tests/run_own.sh so it also checks `--trace` output against `expected.trace`; tests t34_trace_file and t35_disasm_option (`--trace` and `--disasm`); the comparison-study build and measurement scripts in report/sources/ (build.sh, build_gnu.sh, m0.ld, gen.py, gnu2.py, measure.py, measure_gnu.py, rv.py, results.json, sizes.txt); her reflection (reflection_Salma.md).
 - B: Nour Hashem: tests t31_getchar_getint_puthex, t32_cpu_m0plus_branch and t33_seed_option (GETCHAR/GETINT/PUTHEX, `--cpu m0plus`, `--seed`); the Thumb, RV32I and C versions of the four comparison programs in report/sources/ (strlen, bsort, fib, sum64) and the debugging-aids demo report/sources/ext/debug_demo.s; her reflection (reflection_Nour.md).
+
+## Bonus contributions
+
+- Jana Salama: beat GCC (bonus/beat_gcc); big program (tests/t29_big_program).
+- Salma Gomaa: beat GCC (bonus/beat_gcc_salma).
+- Nour Hashem: beat GCC (bonus/beat_gcc_nour).
